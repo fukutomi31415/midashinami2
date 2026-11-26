@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>れんらくちょう ミッション</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    :root {
+      --bg-color: #f7f9fc;
+      --card-bg: #ffffff;
+      --primary: #4a90e2;
+      --primary-light: #eef5fc;
+      --accent-todo: #ff9800;
+      --accent-done: #4caf50;
+      --text-main: #2c3e50;
+      --text-sub: #7f8c8d;
+      --border-color: #e2e8f0;
+      --shadow: 0 8px 20px rgba(0,0,0,0.06);
+      --radius: 20px;
+    }
+
+    * {
+      box-sizing: border-box;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: 'M PLUS Rounded 1c', -apple-system, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    /* 文節の自然な折り返し用クラス */
+    .phrase {
+      display: inline-block;
+      white-space: nowrap;
+    }
+
+    header {
+      width: 100%;
+      max-width: 900px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: clamp(1.8rem, 4vw, 2.4rem);
+      margin: 0 0 8px 0;
+      color: var(--primary);
+      text-shadow: 2px 2px 0px #ffffff;
+      text-wrap: balance;
+    }
+
+    .date-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background-color: #fff;
+      padding: 8px 20px;
+      border-radius: 30px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--text-main);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      border: 2px solid var(--primary-light);
+    }
+
+    .start-container {
+      margin: 12px 0;
+      width: 100%;
+      max-width: 900px;
+      text-align: center;
+    }
+
+    .btn-start {
+      background: linear-gradient(135deg, #42a5f5 0%, #1e88e5 100%);
+      color: white;
+      border: none;
+      padding: 14px 36px;
+      font-size: 1.3rem;
+      font-weight: 900;
+      border-radius: 50px;
+      box-shadow: 0 6px 16px rgba(30, 136, 229, 0.3);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: inherit;
+    }
+
+    .btn-start:active {
+      transform: scale(0.96);
+      box-shadow: 0 2px 8px rgba(30, 136, 229, 0.3);
+    }
+
+    .btn-start:disabled {
+      background: #ccc;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      width: 100%;
+      max-width: 900px;
+      flex: 1;
+    }
+
+    @media (max-width: 680px) {
+      .board {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .column {
+      background-color: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      border: 3px solid transparent;
+    }
+
+    .column.todo-col {
+      border-color: #ffe0b2;
+    }
+
+    .column.done-col {
+      border-color: #c8e6c9;
+    }
+
+    .col-title {
+      font-size: 1.3rem;
+      font-weight: 900;
+      text-align: center;
+      margin: 0 0 12px 0;
+      padding: 8px 0;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .todo-col .col-title {
+      background-color: #fff3e0;
+      color: #e65100;
+    }
+
+    .done-col .col-title {
+      background-color: #e8f5e9;
+      color: #1b5e20;
+    }
+
+    .slots-container {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+
+    /* 各スロット枠 */
+    .slot {
+      min-height: 84px;
+      border: 2px dashed #d1d5db;
+      border-radius: 16px;
+      padding: 6px;
+      position: relative;
+      background-color: #fafafa;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+    }
+
+    .slot-empty-label {
+      position: absolute;
+      width: 100%;
+      text-align: center;
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #b0bec5;
+      pointer-events: none;
+    }
+
+    /* タスクカード */
+    .task-card {
+      width: 100%;
+      background-color: #ffffff;
+      border: 2.5px solid var(--primary);
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 2;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .task-card:active {
+      transform: scale(0.98);
+    }
+
+    .task-number {
+      background-color: var(--primary);
+      color: white;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .task-text {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.45;
+      flex: 1;
+      text-align: left;
+    }
+
+    .task-btn {
+      background-color: #e3f2fd;
+      color: #0288d1;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      font-weight: 900;
+      font-family: inherit;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .done-col .task-card {
+      border-color: var(--accent-done);
+      background-color: #f1f8e9;
+    }
+
+    .done-col .task-number {
+      background-color: var(--accent-done);
+    }
+
+    .done-col .task-btn {
+      background-color: #e8f5e9;
+      color: #2e7d32;
+    }
+
+    /* モーダルお祝い画面 */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+      padding: 20px;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-content {
+      background: #ffffff;
+      border-radius: 32px;
+      padding: 32px 24px;
+      width: 100%;
+      max-width: 480px;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+      transform: scale(0.8);
+      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      border: 6px solid #ffeb3b;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .modal-overlay.active .modal-content {
+      transform: scale(1);
+    }
+
+    .score-stamp {
+      font-size: 3.5rem;
+      font-weight: 900;
+      color: #e53935;
+      margin-bottom: 8px;
+      line-height: 1;
+      animation: popIn 0.6s ease forwards;
+    }
+
+    .praise-text {
+      font-size: 1.8rem;
+      font-weight: 900;
+      color: #d32f2f;
+      margin: 12px 0 20px 0;
+      text-wrap: balance;
+    }
+
+    .streak-box {
+      background: linear-gradient(135deg, #fffde7 0%, #fff9c4 100%);
+      border: 3px dashed #fbc02d;
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 24px;
+    }
+
+    .streak-count {
+      font-size: 2.2rem;
+      font-weight: 900;
+      color: #f57f17;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .streak-sub {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: #e65100;
+    }
+
+    .btn-close {
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      padding: 14px 40px;
+      font-size: 1.2rem;
+      font-weight: 900;
+      border-radius: 30px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(74, 144, 226, 0.4);
+      font-family: inherit;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0) rotate(-20deg); opacity: 0; }
+      80% { transform: scale(1.1) rotate(5deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>れんらくちょう ミッション</h1>
+    <div class="date-badge">
+      <span>📅</span>
+      <span id="current-date">----年--月--日(-)</span>
+    </div>
+  </header>
+
+  <div class="start-container">
+    <button id="start-btn" class="btn-start">
+      <span>✨</span>
+      <span>きょうの スタート！</span>
+    </button>
+  </div>
+
+  <main class="board">
+    <!-- まだ… カラム -->
+    <section class="column todo-col">
+      <h2 class="col-title">
+        <span>⏳</span>
+        <span>まだ…</span>
+      </h2>
+      <div class="slots-container" id="todo-slots">
+        <!-- JSで1~4のスロットを生成 -->
+      </div>
+    </section>
+
+    <!-- おわった！ カラム -->
+    <section class="column done-col">
+      <h2 class="col-title">
+        <span>✨</span>
+        <span>おわった！</span>
+      </h2>
+      <div class="slots-container" id="done-slots">
+        <!-- JSで1~4のスロットを生成 -->
+      </div>
+    </section>
+  </main>
+
+  <!-- 100点満点お祝モーダル -->
+  <div id="modal" class="modal-overlay">
+    <div class="modal-content">
+      <div class="score-stamp">１０0てん満点💮</div>
+      <div class="praise-text">たいへんよくできました◎</div>
+      
+      <div class="streak-box">
+        <span id="streak-num" class="streak-count">1日れんぞく！</span>
+        <span class="streak-sub">そのちょうし！！🔥</span>
+      </div>
+
+      <button id="close-modal-btn" class="btn-close">とじる</button>
+    </div>
+  </div>
+
+  <script>
+    // タスク定義（文節でspan分割）
+    const TASKS = [
+      { id: 1, text: '<span class="phrase">① きょうの</span> <span class="phrase">できごと・</span><span class="phrase">かんそう</span> <span class="phrase">あしたの</span> <span class="phrase">よていを</span> <span class="phrase">かく</span>' },
+      { id: 2, text: '<span class="phrase">② はいふぶつを</span> <span class="phrase">いれる</span>' },
+      { id: 3, text: '<span class="phrase">③ あたらしい</span> <span class="phrase">かみを</span> <span class="phrase">いれて</span> <span class="phrase">ひづけを</span> <span class="phrase">かく</span>' },
+      { id: 4, text: '<span class="phrase">④ せんせいの</span> <span class="phrase">チェックを</span> <span class="phrase">もらう</span>' }
+    ];
+
+    // 状態管理
+    let state = {
+      isStarted: false,
+      startDate: null,
+      taskLocations: { 1: 'todo', 2: 'todo', 3: 'todo', 4: 'todo' },
+      streak: 0,
+      lastCompletedDate: null
+    };
+
+    // 音声効果 (Web Audio API)
+    function playSound(type) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (type === 'move') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.frequency.setValueAtTime(440, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12);
+          gain.gain.setValueAtTime(0.2, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.12);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.12);
+        } else if (type === 'fanfare') {
+          const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+          notes.forEach((freq, index) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.frequency.value = freq;
+            const startTime = ctx.currentTime + index * 0.12;
+            gain.gain.setValueAtTime(0.25, startTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.3);
+            osc.start(startTime);
+            osc.stop(startTime + 0.3);
+          });
+        }
+      } catch (e) {
+        console.log('Audio not supported or blocked');
+      }
+    }
+
+    // 今日の日付文字列 (YYYY-MM-DD)
+    function getTodayStr() {
+      const today = new Date();
+      return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    }
+
+    // 表示用日付フォーマット
+    function formatDisplayDate(dateStr) {
+      const date = new Date(dateStr + 'T00:00:00');
+      const days = ['日', '月', '火', '水', '木', '金', '土'];
+      return `${date.getFullYear()}ねん ${date.getMonth() + 1}がつ ${date.getDate()}にち (${days[date.getDay()]})`;
+    }
+
+    // 初期化・保存データ読み込み
+    function init() {
+      const savedState = localStorage.getItem('renraku_mission_state');
+      const todayStr = getTodayStr();
+
+      document.getElementById('current-date').textContent = formatDisplayDate(todayStr);
+
+      if (savedState) {
+        const parsed = JSON.parse(savedState);
+        state = { ...state, ...parsed };
+
+        // 連続日数判定（前日以前に途切れていないか）
+        if (state.lastCompletedDate) {
+          const lastDate = new Date(state.lastCompletedDate + 'T00:00:00');
+          const today = new Date(todayStr + 'T00:00:00');
+          const diffDays = Math.round((today - lastDate) / (1000 * 60 * 60 * 24));
+          
+          if (diffDays > 1) {
+            // 2日以上空いた場合は連続カウントリセット
+            state.streak = 0;
+          }
+        }
+      }
+
+      // 今日すでにスタートしているか？
+      if (state.startDate === todayStr) {
+        document.getElementById('start-btn').disabled = true;
+        document.getElementById('start-btn').innerHTML = '<span>OK</span> <span>きょうのミッション スタート済み</span>';
+      }
+
+      renderSlots();
+      saveState();
+    }
+
+    function saveState() {
+      localStorage.setItem('renraku_mission_state', JSON.stringify(state));
+    }
+
+    // スロットとカードの描画
+    function renderSlots() {
+      const todoSlots = document.getElementById('todo-slots');
+      const doneSlots = document.getElementById('done-slots');
+      
+      todoSlots.innerHTML = '';
+      doneSlots.innerHTML = '';
+
+      TASKS.forEach(task => {
+        // まだ…側のスロット枠
+        const todoSlot = document.createElement('div');
+        todoSlot.className = 'slot';
+        todoSlot.id = `todo-slot-${task.id}`;
+
+        // おわった！側のスロット枠
+        const doneSlot = document.createElement('div');
+        doneSlot.className = 'slot';
+        doneSlot.id = `done-slot-${task.id}`;
+
+        const loc = state.taskLocations[task.id];
+
+        if (loc === 'todo') {
+          todoSlot.appendChild(createTaskCard(task, 'todo'));
+          doneSlot.innerHTML = `<div class="slot-empty-label">${task.id} の わく</div>`;
+        } else {
+          doneSlot.appendChild(createTaskCard(task, 'done'));
+          todoSlot.innerHTML = `<div class="slot-empty-label">（おわった！へ いったよ ✨）</div>`;
+        }
+
+        todoSlots.appendChild(todoSlot);
+        doneSlots.appendChild(doneSlot);
+      });
+    }
+
+    // タスクカード要素作成
+    function createTaskCard(task, currentLoc) {
+      const card = document.createElement('div');
+      card.className = 'task-card';
+      
+      const isDone = currentLoc === 'done';
+      
+      card.innerHTML = `
+        <div class="task-number">${task.id}</div>
+        <div class="task-text">${task.text}</div>
+        <button class="task-btn">
+          ${isDone ? '<span>↩️</span> <span>もどす</span>' : '<span>👉</span> <span>おわった！</span>'}
+        </button>
+      `;
+
+      card.addEventListener('click', () => {
+        if (!state.isStarted) {
+          alert('「きょうの スタート！」ボタンを おしてね！');
+          return;
+        }
+        moveTask(task.id);
+      });
+
+      return card;
+    }
+
+    // タスクの移動処理
+    function moveTask(taskId) {
+      const currentLoc = state.taskLocations[taskId];
+      const newLoc = currentLoc === 'todo' ? 'done' : 'todo';
+      
+      state.taskLocations[taskId] = newLoc;
+      playSound('move');
+      renderSlots();
+      saveState();
+
+      // 全て完了したか判定
+      checkAllCompleted();
+    }
+
+    // スタートボタン処理
+    document.getElementById('start-btn').addEventListener('click', () => {
+      const todayStr = getTodayStr();
+
+      if (state.startDate !== todayStr) {
+        // 新しい日としてのスタート
+        state.startDate = todayStr;
+        state.isStarted = true;
+        // タスク位置をリセット
+        state.taskLocations = { 1: 'todo', 2: 'todo', 3: 'todo', 4: 'todo' };
+      } else {
+        state.isStarted = true;
+      }
+
+      document.getElementById('start-btn').disabled = true;
+      document.getElementById('start-btn').innerHTML = '<span>OK</span> <span>きょうのミッション スタート済み</span>';
+      
+      playSound('move');
+      renderSlots();
+      saveState();
+    });
+
+    // 全タスク完了の判定と演出
+    function checkAllCompleted() {
+      const allDone = Object.values(state.taskLocations).every(loc => loc === 'done');
+      
+      if (allDone) {
+        const todayStr = getTodayStr();
+        
+        // 今日まだ完了カウントをしていない場合、連続日数を+1
+        if (state.lastCompletedDate !== todayStr) {
+          state.streak += 1;
+          state.lastCompletedDate = todayStr;
+          saveState();
+        }
+
+        // 演出とモーダル表示
+        setTimeout(() => {
+          showCelebration();
+        }, 300);
+      }
+    }
+
+    function showCelebration() {
+      playSound('fanfare');
+
+      // 紙ふぶき演出
+      if (window.confetti) {
+        confetti({
+          particleCount: 100,
+          spread: 70,
+          origin: { y: 0.6 }
+        });
+      }
+
+      document.getElementById('streak-num').textContent = `${state.streak}日れんぞく！`;
+      document.getElementById('modal').classList.add('active');
+    }
+
+    document.getElementById('close-modal-btn').addEventListener('click', () => {
+      document.getElementById('modal').classList.remove('active');
+    });
+
+    // アプリ起動
+    init();
+  </script>
+</body>
+</html>
