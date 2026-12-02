@@ -419,7 +419,7 @@
   <!-- 100点満点お祝モーダル -->
   <div id="modal" class="modal-overlay">
     <div class="modal-content">
-      <div class="score-stamp">１０0てん満点💮</div>
+      <div class="score-stamp">１００てん満点💮</div>
       <div class="praise-text">たいへんよくできました◎</div>
       
       <div class="streak-box">
@@ -507,18 +507,7 @@
       if (savedState) {
         const parsed = JSON.parse(savedState);
         state = { ...state, ...parsed };
-
-        // 連続日数判定（前日以前に途切れていないか）
-        if (state.lastCompletedDate) {
-          const lastDate = new Date(state.lastCompletedDate + 'T00:00:00');
-          const today = new Date(todayStr + 'T00:00:00');
-          const diffDays = Math.round((today - lastDate) / (1000 * 60 * 60 * 24));
-          
-          if (diffDays > 1) {
-            // 2日以上空いた場合は連続カウントリセット
-            state.streak = 0;
-          }
-        }
+        // ※土日祝や長期休暇で日が空いてもリセットせず、記録を引き継ぎます
       }
 
       // 今日すでにスタートしているか？
@@ -638,7 +627,7 @@
       if (allDone) {
         const todayStr = getTodayStr();
         
-        // 今日まだ完了カウントをしていない場合、連続日数を+1
+        // 今日まだ完了カウントをしていない場合、達成日数を+1
         if (state.lastCompletedDate !== todayStr) {
           state.streak += 1;
           state.lastCompletedDate = todayStr;
